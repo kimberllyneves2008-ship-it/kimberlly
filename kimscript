@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Organizador de Contatos</title>
+
+<!-- Ícones -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+    body {
+        font-family: "Segoe UI", sans-serif;
+        background: url("https://img.freepik.com/fotos-gratis/besta-de-dragao-mitico-em-estilo-anime_23-2151112835.jpg?semt=ais_hybrid&w=740&q=80")
+                    no-repeat center center fixed;
+        background-size: cover;
+        margin: 0;
+        padding: 0;
+        backdrop-filter: blur(7px);
+        color: #fff;
+    }
+
+    header {
+        text-align: center;
+        padding: 20px;
+        font-size: 32px;
+        font-weight: bold;
+        text-shadow: 0 0 10px black;
+        animation: fadeIn 1.5s ease-in-out;
+    }
+
+    .container {
+        width: 90%;
+        max-width: 900px;
+        margin: 20px auto;
+        background: rgba(0,0,0,0.65);
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 0 15px #000;
+        animation: slideUp 1.5s ease;
+    }
+
+    textarea {
+        width: 100%;
+        height: 180px;
+        padding: 10px;
+        border-radius: 5px;
+        border: none;
+        background: rgba(255,255,255,0.09);
+        color: #fff;
+        resize: none;
+        font-size: 15px;
+    }
+
+    button {
+        margin-top: 15px;
+        background: #6a00ff;
+        border: none;
+        color: white;
+        padding: 12px 18px;
+        font-size: 17px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: #5200c7;
+        transform: scale(1.05);
+    }
+
+    #result {
+        white-space: pre-wrap;
+        margin-top: 20px;
+        background: rgba(255,255,255,0.06);
+        padding: 18px;
+        border-radius: 6px;
+        font-family: monospace;
+        font-size: 15px;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+    }
+    @keyframes slideUp {
+        from { transform: translateY(30px); opacity: 0; }
+        to   { transform: translateY(0); opacity: 1; }
+    }
+</style>
+
+</head>
+<body>
+
+<header><i class="fa-solid fa-dragon"></i> Organizador de Contatos</header>
+
+<div class="container">
+    <label><b>Insira as linhas:</b></label>
+    <textarea id="input"></textarea>
+
+    <button onclick="processar()"><i class="fa-solid fa-wand-magic-sparkles"></i> Processar</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+/* ----------- DDD → Estado & Capital ---------------- */
+const dddEstados = {
+    "11":"sao_paulo", "21":"rio_de_janeiro", "31":"belo_horizonte",
+    "41":"curitiba","71":"salvador","85":"fortaleza","98":"sao_luis"
+};
+const capitais = {
+    "sao_paulo":"sao_paulo",
+    "rio_de_janeiro":"rio_de_janeiro",
+    "belo_horizonte":"belo_horizonte",
+    "curitiba":"curitiba",
+    "salvador":"salvador",
+    "fortaleza":"fortaleza",
+    "sao_luis":"sao_luis"
+};
+const cidadesVariadas = {
+    "sao_paulo":["guarulhos","campinas","osasco","sorocaba"],
+    "rio_de_janeiro":["niteroi","nova_iguacu","petropolis"],
+    "belo_horizonte":["contagem","betim","uberlandia"],
+    "curitiba":["pinhais","colombo","sao_jose_dos_pinhais"],
+    "salvador":["feira_de_santana","camaçari"],
+    "fortaleza":["caucaia","maracanau"],
+    "sao_luis":["imperatriz","codo"]
+};
+
+/* ----------- Domínios permitidos ---------------- */
+const dominios = [
+    "@gmail.com", "@gmail.com.br", "@hotmail.com.br",
+    "@globo.com", "@bol.com.br", "@uol.com.br",
+    "@terra.com.br", "@claro.com", "@claro.com.br", "@outlook"
+];
+
+/* ----------- Normalizar Nome ---------------- */
+function normalizarNome(nome) {
+    return nome.toLowerCase()
+        .split(" ")
+        .map((p,i)=> (["de","da","dos","das","do"].includes(p) ? p : p.charAt(0).toUpperCase()+p.slice(1)))
+        .join(" ");
+}
+
+/* ----------- Validação Nome x Email ---------------- */
+function emailCombina(nome, email){
+    const limpo = email.split("@")[0].replace(/[^a-z0-9]/gi,"");
+    return limpo.includes(nome.split(" ")[0].toLowerCase());
+}
+
+/* ----------- Processo principal ---------------- */
+function processar(){
+    let texto = document.getElementById("input").value.trim().split("\n");
+    let setEmails = new Set();
+    let setTelefones = new Set();
+    let resultado = [];
+
+    texto.forEach(linha=>{
+        let partes = linha.split(",");
+        if(partes.length < 5) return;
+
+        let [email, nome, cidade, capital, telefone] = partes.map(p=>p.trim());
+
+        /* Remover telefones fixos (começa com 2,3,4 ou 5 e tem 10 dígitos) */
+        if(/^[2-5]\d{7,8}$/.test(telefone)) return;
+
+        /* Domínio válido */
+        if(!dominios.some(d=>email.endsWith(d))) return;
+
+        /* Remover '_' do email */
+        if(email.includes("_")) return;
+
+        /* Nome formatado */
+        nome = normalizarNome(nome);
+
+        /* Nome deve bater com email */
+        if(!emailCombina(nome, email)) return;
+
+        /* DDD → Estado */
+        let ddd = telefone.slice(0,2);
+        let estado = dddEstados[ddd];
+        if(!estado) return;
+
+        /* Substituir cidade e capital */
+        capital = capitais[estado];
+        let lista = cidadesVariadas[estado];
+        cidade = lista[Math.floor(Math.random()*lista.length)];
+
+        /* Remover duplicados */
+        if(setEmails.has(email) || setTelefones.has(telefone)) return;
+        setEmails.add(email);
+        setTelefones.add(telefone);
+
+        resultado.push(`${email},${nome},${cidade},${capital},${telefone}`);
+    });
+
+    /* Ordenar alfabeticamente */
+    resultado.sort();
+
+    document.getElementById("result").textContent = resultado.join("\n");
+}
+</script>
+
+</body>
+</html>
